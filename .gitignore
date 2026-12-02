@@ -9,3 +9,18 @@ site/.env
 # Файли зі старого сайту (wp-content/uploads) — лише локально
 wp-uploads/
 *.sql
+
+# Будь-які файли з налаштуваннями й ключами (.env.production, .env.backup тощо), бази й ключі доступу —
+# де б вони не лежали. Зразок налаштувань (.env.example) і тестові змінні (test.env) лишаються в репозиторії.
+.env*
+!.env.example
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.jsonl
