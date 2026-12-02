@@ -44,3 +44,23 @@ export const normalizeLinkUrl: FieldHook = async ({ value, req }) => {
 }
 
 export const linkUrlHooks = { beforeValidate: [normalizeLinkUrl] }
+
+// Перевірка поля «Посилання» під час збереження: що саме не так і як виправити — замість посилання, яке на сайті
+// не відкриється («www.site.ua» без https:// браузер вважає сторінкою нашого сайту, «javascript:…» блокується).
+// Дозволено: https://… / http://… (інший сайт), /… (сторінка сайту), #… і ?…, tel:…, mailto:…
+// required — Payload передає сам; власна перевірка замінює стандартну, тож обов'язковість перевіряємо тут.
+export const validateLink = (value: unknown, { required }: { required?: boolean } = {}): true | string => {
+  const s = typeof value === 'string' ? value.trim() : ''
+  if (!s) return required ? 'Вкажіть посилання' : true
+  if (/\s/.test(s.replace(/^tel:[\d\s()+-]+$/i, 'tel:'))) return 'У посиланні не має бути пробілів (пробіл у назві файлу — скопіюйте посилання з медіатеки кнопкою «Копіювати»)'
+  if (/^https?:\/\/[^/?#]+\.[^/?#]+/i.test(s)) return true
+  if (/^(mailto:[^@\s]+@[^@\s]+\.[^@\s]+|tel:\+?[\d()-]{3,})$/i.test(s.replace(/\s/g, ''))) return true
+  if (/^[/#?]/.test(s) && !/^\/[/\\]/.test(s)) return true
+  if (/^\/[/\\]/.test(s)) return `Додайте на початку https: — напр. https://${s.replace(/^[/\\]+/, '')}`
+  if (/^mailto:/i.test(s)) return 'Неправильна адреса пошти: потрібно mailto:ім’я@домен, напр. mailto:info@dp-reintegration.gov.ua'
+  if (/^tel:/i.test(s)) return 'Неправильний номер: потрібно tel: і цифри, напр. tel:1548 або tel:+380442878165'
+  if (/^(www\.)?[\p{L}\d-]+(\.[\p{L}\d-]+)+([/?#]|$)/iu.test(s)) return `Додайте на початку https:// — напр. https://${s.replace(/^\/+/, '')}`
+  if (/^https?:\/\//i.test(s)) return 'Неповна адреса сайту: потрібно щось на кшталт https://minre.gov.ua'
+  if (/^[a-z][a-z\d+.-]*:/i.test(s)) return 'Таке посилання не дозволене. Потрібне: https://… (інший сайт), /… (сторінка сайту), tel:… або mailto:…'
+  return `Сторінка сайту починається з «/» — напр. /${s}`
+}

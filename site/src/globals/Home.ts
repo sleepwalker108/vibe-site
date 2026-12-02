@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 import { isLoggedIn } from '../access'
-import { linkUrlHooks } from '../fields/linkUrl'
+import { linkUrlHooks, validateLink } from '../fields/linkUrl'
 
 // Іконки для карток і корисних ресурсів (малюються в components/ResourceIcon.tsx)
 export const ICON_OPTIONS = [
@@ -34,7 +34,7 @@ const link = (name: string, label: string) => ({
           label: 'Посилання',
           // окреме для кожної мови (напр. український і англійський PDF); порожнє в English — береться українське
           localized: true,
-          hooks: linkUrlHooks,
+          hooks: linkUrlHooks, validate: validateLink,
           admin: {
             description:
               'Напр.: tel:1548, /news або посилання на файл, скопійоване в медіатеці. Для кожної мови — своє; якщо в English порожньо, береться українське.',
@@ -83,7 +83,7 @@ export const Home: GlobalConfig = {
                   type: 'row',
                   fields: [
                     { name: 'label', type: 'text', label: 'Текст', required: true, localized: true },
-                    { name: 'url', type: 'text', label: 'Посилання', required: true, localized: true, hooks: linkUrlHooks },
+                    { name: 'url', type: 'text', label: 'Посилання', required: true, localized: true, hooks: linkUrlHooks, validate: validateLink },
                     { name: 'icon', type: 'select', label: 'Іконка', defaultValue: 'globe', options: ICON_OPTIONS },
                   ],
                 },
@@ -205,7 +205,7 @@ export const Home: GlobalConfig = {
                           name: 'url',
                           type: 'text',
                           label: 'Посилання (необов’язково)',
-                          hooks: linkUrlHooks,
+                          hooks: linkUrlHooks, validate: validateLink,
                           admin: { description: 'Якщо вказати — плашка стане посиланням (напр. https://1548.gov.ua/).' },
                         },
                       ],
@@ -216,7 +216,7 @@ export const Home: GlobalConfig = {
                   type: 'row',
                   fields: [
                     { name: 'linkLabel', type: 'text', label: 'Текст посилання', localized: true },
-                    { name: 'url', type: 'text', label: 'Посилання', localized: true, hooks: linkUrlHooks },
+                    { name: 'url', type: 'text', label: 'Посилання', localized: true, hooks: linkUrlHooks, validate: validateLink },
                   ],
                 },
                 // друге посилання в картці (напр. «Переглянути перелік» + «Інтерактивна мапа»)
@@ -224,7 +224,7 @@ export const Home: GlobalConfig = {
                   type: 'row',
                   fields: [
                     { name: 'link2Label', type: 'text', label: 'Друге посилання: текст (необов’язково)', localized: true },
-                    { name: 'link2Url', type: 'text', label: 'Друге посилання', localized: true, hooks: linkUrlHooks },
+                    { name: 'link2Url', type: 'text', label: 'Друге посилання', localized: true, hooks: linkUrlHooks, validate: validateLink },
                   ],
                 },
               ],

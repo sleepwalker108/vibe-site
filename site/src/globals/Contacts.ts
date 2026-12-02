@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload'
 import { isLoggedIn } from '../access'
+import { linkUrlHooks, validateLink } from '../fields/linkUrl'
 
 const lines = (name: string, label: string, localized = false) => ({
   name,
@@ -60,7 +61,7 @@ export const Contacts: GlobalConfig = {
               ],
             },
             { name: 'label', type: 'text', label: 'Напис на кнопці', localized: true },
-            { name: 'url', type: 'text', label: 'Посилання', required: true },
+            { name: 'url', type: 'text', label: 'Посилання', required: true, hooks: linkUrlHooks, validate: validateLink },
           ],
         },
       ],

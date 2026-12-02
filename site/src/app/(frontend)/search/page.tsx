@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import type { Where } from 'payload'
 import { ListNav, NavLink } from '@/components/ListNav'
 import { NewsFilters } from '@/components/NewsFilters'
@@ -110,6 +111,15 @@ export default async function SearchPage({ searchParams }: Props) {
   counts = topicCountsRes
   years = yearsRes
   news = newsRes
+  // номер сторінки за межами результатів — на останню сторінку (як у «Новинах»)
+  // (кількість — окремим запитом: з фільтром за темою Payload для сторінки поза межами повертає totalDocs = 0)
+  if (news && !news.docs.length && page > 1) {
+    const { totalDocs } = await payload.count({ collection: 'news', where: { and: [...newsBase, ...topicWhere(filter.topic)] }, locale })
+    if (totalDocs) {
+      const last = Math.ceil(totalDocs / PER_PAGE)
+      redirect(withParams('/search', sp, { page: last > 1 ? last : undefined }))
+    }
+  }
 
   if (words.length) {
     const [pagesRes, videosRes, contacts, res] = await Promise.all([

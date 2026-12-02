@@ -102,7 +102,7 @@ export default async function HomePage({ searchParams }: Props) {
           {hero?.text && <p>{hero.text}</p>}
           <div className="cta">
             {hero?.primary?.label && (
-              <a className="btn btn-yellow" href={hero.primary.url || '#'}>
+              <a className="btn btn-yellow" href={safeHref(hero.primary.url)}>
                 ☎ {hero.primary.label}
               </a>
             )}

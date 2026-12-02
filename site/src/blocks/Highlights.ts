@@ -1,5 +1,5 @@
 import type { Block } from 'payload'
-import { linkUrlHooks } from '../fields/linkUrl'
+import { linkUrlHooks, validateLink } from '../fields/linkUrl'
 
 // Іконки для карток (малюються в components/ResourceIcon.tsx)
 const ICONS = [
@@ -44,7 +44,7 @@ export const CardsBlock: Block = {
           name: 'url',
           type: 'text',
           label: 'Посилання (необов’язково)',
-          hooks: linkUrlHooks,
+          hooks: linkUrlHooks, validate: validateLink,
           admin: { description: 'Якщо вказати — уся картка стане посиланням (напр. https://gisrr.gov.ua/ або /news).' },
         },
       ],

@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { isAdmin, isLoggedIn, notTrashedOrLoggedIn } from '../access'
-import { linkUrlHooks } from '../fields/linkUrl'
+import { linkUrlHooks, validateLink } from '../fields/linkUrl'
 import { enqueueVideo } from '../lib/videoOptimize'
 import { caseInsensitiveSearch } from '../hooks/caseInsensitiveSearch'
 import { auditDelete, auditTrash } from '../hooks/auditLog'
@@ -57,7 +57,7 @@ export const Videos: CollectionConfig = {
       name: 'url',
       type: 'text',
       label: 'Посилання на відео',
-      hooks: linkUrlHooks,
+      hooks: linkUrlHooks, validate: validateLink,
       admin: {
         condition: (_, s) => s?.source !== 'file',
         description: 'Напр.: https://www.youtube.com/watch?v=… або пряме посилання на .mp4',

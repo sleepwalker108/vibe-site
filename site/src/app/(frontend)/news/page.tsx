@@ -14,7 +14,9 @@ import {
   periodWhere,
   topicCounts,
   topicWhere,
+  withParams,
 } from '@/lib/newsFilters'
+import { redirect } from 'next/navigation'
 import type { News } from '@/payload-types'
 import { queryWords, searchWhere } from '@/lib/searchText'
 import { getTopics } from '@/lib/topics'
@@ -76,6 +78,17 @@ export default async function NewsPage({ searchParams }: Props) {
     topicCounts(payload, base, topics),
     newsYears(payload, [publishedOnly(draft) || {}]),
   ])
+
+  // номер сторінки за межами списку (напр. ?page=999 зі старого посилання) — на останню сторінку з новинами,
+  // а не «За цими умовами новин немає», хоча фільтрів не вибрано
+  // (кількість рахуємо окремо: з фільтром за темою Payload для сторінки поза межами повертає totalDocs = 0)
+  if (!news.docs.length && page > 1) {
+    const { totalDocs } = await payload.count({ collection: 'news', where: { and: [...base, ...topicWhere(filter.topic)] }, locale })
+    if (totalDocs) {
+      const last = Math.ceil(totalDocs / 12)
+      redirect(withParams('/news', sp, { page: last > 1 ? last : undefined }))
+    }
+  }
 
   return (
     <SiteShell draft={draft}>
