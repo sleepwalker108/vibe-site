@@ -227,7 +227,8 @@ export const MobileMenu = ({ open, onClose, menu, logoUrl, shortName, kicker, lo
         </nav>
 
         <div className="mm-tools">
-          <div className="mm-seg" role="group" aria-label={t.fontBigger}>
+          {/* назва групи — «Розмір тексту» (раніше програма екранного доступу читала групу як «Збільшити шрифт») */}
+          <div className="mm-seg" role="group" aria-label={t.a11yFont}>
             <button type="button" aria-label={t.fontSmaller} onClick={() => onFont(-1)}>
               A−
             </button>
