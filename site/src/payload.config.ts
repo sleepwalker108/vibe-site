@@ -34,6 +34,7 @@ import { mediaImportEndpoints } from './endpoints/mediaImport'
 import { videoFrameEndpoints } from './endpoints/videoFrame'
 import { cleanupEmptyDrafts } from './lib/cleanupEmptyDrafts'
 import { startSlowWatch } from './lib/slowLog'
+import { logServerError } from './hooks/logServerError'
 import { warmFrames } from './lib/videoOptimize'
 
 const filename = fileURLToPath(import.meta.url)
@@ -170,6 +171,8 @@ export default buildConfig({
   },
   // GraphQL не використовується ні сайтом, ні адмінкою — вимкнено (менше точок доступу до даних)
   graphQL: { disable: true },
+  // збої запитів до Payload (збереження, завантаження) — у «Стан сервера» → «Останні помилки сайту»
+  hooks: { afterError: [logServerError] },
   // API розділів «Резервні копії» і «Стан сервера»
   endpoints: [...backupEndpoints, ...statusEndpoints, ...statsSheetEndpoints, ...mediaUsageEndpoints, ...mediaImportEndpoints, ...videoFrameEndpoints],
   sharp,

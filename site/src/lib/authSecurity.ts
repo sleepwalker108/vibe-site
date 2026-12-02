@@ -31,9 +31,27 @@ const LOGIN_START = 'loginStartedAt'
 // інакше за різними відповідями можна дізнатися, які email-и є в адмінці
 export const LOGIN_FAILED = 'Невірна адреса пошти або пароль. Після 5 невдалих спроб вхід тимчасово блокується на 15 хвилин.'
 
+const lockLogged = new Map<string, number>()
+
 export const authAfterError: CollectionAfterErrorHook = async ({ error, req }) => {
   const name = error?.constructor?.name || error?.name
   if (name !== 'AuthenticationError' && name !== 'LockedAuth') return
+  // обліковий запис заблоковано після невдалих спроб (можливий підбір пароля) — подія безпеки в «Стан сервера»
+  const email = String((req.data as { email?: string } | undefined)?.email || '').toLowerCase()
+  // один запис на обліковий запис за час блокування: повторні спроби під час блокування журнал не засмічують
+  if (name === 'LockedAuth' && (lockLogged.get(email) || 0) < Date.now() - 15 * 60_000) {
+    if (lockLogged.size > 1000) lockLogged.clear()
+    lockLogged.set(email, Date.now())
+    const masked = email.replace(/^(.)[^@]*(@.*)$/, '$1***$2') // для журналу досить першої літери й домену
+    const { logError } = await import('./errorLog')
+    logError({
+      at: new Date().toISOString(),
+      path: '/admin/login',
+      method: 'POST',
+      message: `Вхід заблоковано на 15 хв після невдалих спроб: ${masked || 'невідомий обліковий запис'} (можливий підбір пароля)`,
+      kind: 'security',
+    })
+  }
   const started = Number(req.context?.[LOGIN_START]) || Date.now()
   const wait = FAILED_LOGIN_MS - (Date.now() - started)
   if (wait > 0) await new Promise((r) => setTimeout(r, wait))

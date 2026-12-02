@@ -1,4 +1,5 @@
 import geoip from 'geoip-country'
+import { isIP } from 'net'
 
 // Країна за IP-адресою — з локальної бази (пакет geoip-country, дані GeoLite2 від MaxMind).
 // Нікуди не звертаємось: адреса не залишає сервер і не зберігається, записується лише код країни (UA, PL…).
@@ -8,7 +9,9 @@ const PRIVATE = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|
 export const countryOf = (ip: string): string => {
   try {
     const clean = ip.replace(/^::ffff:/i, '').trim()
-    if (!clean) return ''
+    // лише справжня IP-адреса: адресу в X-Forwarded-For може підставити будь-хто — довгий «сміттєвий» рядок
+    // не повинен потрапляти в розбір адрес (у бібліотеках розбору IPv6 були вразливості з зависанням)
+    if (!clean || clean.length > 45 || !isIP(clean)) return ''
     if (PRIVATE.test(clean)) return 'LAN'
     return geoip.lookup(clean)?.country || ''
   } catch {

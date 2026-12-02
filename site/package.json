@@ -63,5 +63,10 @@
       "esbuild",
       "unrs-resolver"
     ]
+  },
+  "overrides": {
+    "ws": "^8.23.0",
+    "cross-spawn": "^7.1.0",
+    "happy-dom": "^21.0.4"
   }
 }

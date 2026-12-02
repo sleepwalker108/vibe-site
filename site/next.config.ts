@@ -46,6 +46,15 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           // сайту не потрібні камера, мікрофон, геолокація
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+          // HSTS: браузер, який хоч раз відкрив сайт через https, далі пів року відкриває його лише через https
+          // (не можна непомітно підмінити сторінку чи перехопити вхід в адмінку через незахищене http).
+          // Через http браузери цей заголовок ігнорують — доступ за IP усередині мережі не зачіпається.
+          // Без includeSubDomains: інші сайти на піддоменах не зачіпаємо.
+          { key: 'Strict-Transport-Security', value: 'max-age=15552000' },
+          // сторінки, відкриті з нашого сайту в новій вкладці, не отримують доступу до вікна сайту (і навпаки)
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          // заборона старим плагінам (Flash/PDF у Acrobat) читати дані сайту
+          { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
         ],
       },
     ]
