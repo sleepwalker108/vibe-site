@@ -1799,3 +1799,21 @@ html.contrast .side-sys .side-sys-ico { background: var(--hc-bg2) !important; }
 .card .chip-link:hover { background: rgba(255,255,255,.26); }
 .card .chip-link.light:hover { filter: brightness(.95); }
 .card .chip-link:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+/* ---------- сторінка «не знайдено» (404): app/(frontend)/not-found.tsx ---------- */
+.nf-code { margin: 0 0 6px; color: var(--yellow); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; }
+.nf-lead { max-width: 640px; margin: 14px 0 0; color: rgba(255,255,255,.9); line-height: 1.55; }
+.nf-body { display: grid; gap: 28px; padding: 40px 0 64px; }
+.nf-block h2 { margin: 0 0 14px; color: var(--navy); font-size: 1.15rem; font-weight: 800; }
+.nf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 820px; }
+.nf-list a { display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font-weight: 700; text-decoration: none; transition: border-color .2s, background-color .2s; }
+.nf-list a:hover { border-color: var(--navy); background: var(--sky); }
+.nf-kind { display: block; margin-bottom: 4px; color: var(--muted); font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.nf-sections { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.nf-sections a { display: inline-block; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--navy); font-weight: 700; text-decoration: none; transition: border-color .2s, background-color .2s; }
+.nf-sections a:hover { border-color: var(--navy); background: var(--sky); }
+.nf-phones { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.nf-phones a { display: inline-flex; align-items: baseline; gap: 10px; padding: 12px 20px; border-radius: 14px; background: var(--yellow); color: var(--on-yellow); font-weight: 700; text-decoration: none; }
+.nf-phones b { font-size: 1.6rem; font-weight: 800; line-height: 1; }
+:is(.nf-list, .nf-sections, .nf-phones) a:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+html.contrast :is(.nf-list, .nf-sections, .nf-phones) a { border: 2px solid var(--hc-link) !important; background: var(--hc-bg) !important; color: var(--hc-link) !important; }

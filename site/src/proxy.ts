@@ -18,10 +18,14 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  const lang = searchParams.get('lang')
-  if (lang !== 'en' && lang !== 'uk') return NextResponse.next()
-
   const headers = new Headers(request.headers)
+  // адреса сторінки — для сторінки «не знайдено» (not-found.tsx): за словами з адреси вона підказує схожі сторінки
+  // (самій not-found адреса не передається)
+  headers.set('x-nartu-path', pathname)
+
+  const lang = searchParams.get('lang')
+  if (lang !== 'en' && lang !== 'uk') return NextResponse.next({ request: { headers } })
+
   const others = (request.headers.get('cookie') || '')
     .split(';')
     .map((c) => c.trim())

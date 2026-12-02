@@ -7,7 +7,7 @@ import { formatDate, getClient, isDraftMode, mediaDims, mediaUrl, publishedOnly 
 import { getDict, localeQuery } from '@/lib/i18n'
 import type { Locale } from '@/lib/dictionary'
 import { JsonLd } from '@/components/JsonLd'
-import { getSeo, localizedUrl, pageMetadata, plainText, SITE_URL } from '@/lib/seo'
+import { getSeo, localizedUrl, notFoundMetadata, pageMetadata, plainText, SITE_URL } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,9 +42,9 @@ const getNews = async (slug: string, draft: boolean, locale: Locale) => {
 }
 
 export async function generateMetadata({ params }: Props) {
-  const { locale, t } = await getDict()
+  const { locale } = await getDict()
   const item = await getNews((await params).slug, false, locale)
-  if (!item) return { title: t.newsNotFound, robots: { index: false } }
+  if (!item) return notFoundMetadata()
   return pageMetadata({
     title: item.meta?.title || item.title,
     description: item.meta?.description || item.excerpt || plainText(item.content),

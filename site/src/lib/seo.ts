@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { cache } from 'react'
 import { getClient, mediaUrl } from './payload'
 import { getLocale } from './i18n'
-import type { Locale } from './dictionary'
+import { dictionaries, type Locale } from './dictionary'
 
 // Справжня адреса сайту — для Google, карти сайту й соцмереж (навіть коли сайт відкрито локально)
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://dp-reintegration.gov.ua').replace(/\/$/, '')
@@ -73,6 +73,13 @@ type PageMetaInput = {
 }
 
 // Повний набір даних для пошуковиків і соцмереж для однієї сторінки
+// Сторінка «не знайдено»: «Сторінку не знайдено — НАРТУ» у вкладці, без індексації (і без канонічної адреси)
+export const notFoundMetadata = async (): Promise<Metadata> => {
+  const locale = await getLocale()
+  const seo = await getSeo(locale)
+  return { title: { absolute: `${dictionaries[locale].notFoundTitle} — ${seo.titleSuffix}` }, robots: { index: false, follow: true } }
+}
+
 export const pageMetadata = async (p: PageMetaInput): Promise<Metadata> => {
   const locale = await getLocale()
   const seo = await getSeo(locale)

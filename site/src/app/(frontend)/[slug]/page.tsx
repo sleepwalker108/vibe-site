@@ -5,7 +5,7 @@ import { Prose } from '@/components/Prose'
 import { SiteShell } from '@/components/SiteShell'
 import { getClient, isDraftMode, mediaUrl, publishedOnly } from '@/lib/payload'
 import { getDict, getLocale, localeQuery } from '@/lib/i18n'
-import { pageMetadata, plainText } from '@/lib/seo'
+import { notFoundMetadata, pageMetadata, plainText } from '@/lib/seo'
 import { countDocs, findLinkGroups, isEmptyContent, type LinkInfo } from '@/lib/linkCards'
 
 export const dynamic = 'force-dynamic'
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props) {
       ...localeQuery(locale),
     })
   ).docs[0]
-  if (!page) return { robots: { index: false } }
+  if (!page) return notFoundMetadata()
   return pageMetadata({
     title: page.meta?.title || page.title,
     description: page.meta?.description || plainText(page.content),
