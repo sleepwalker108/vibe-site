@@ -1,6 +1,7 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { useListDrawerContext, useListQuery } from '@payloadcms/ui'
 import { MediaDrop } from './MediaDrop'
 import { videoFrameUrl } from '@/lib/videoFrameUrl'
 import Link from 'next/link'
@@ -58,10 +59,143 @@ const kind = (m?: string | null) =>
 
 const ext = (name?: string | null) => (name?.split('.').pop() || '').toUpperCase().slice(0, 4)
 
+// Payload показує цей компонент над таблицею медіатеки всюди: на сторінці «Медіатека», у вікні вибору файлу
+// («Обрати з існуючих» — картинка в тексті новини, обкладинка, відео) і на сторінці «Сміття».
 export const MediaGrid = () => {
-  // Плитки й перетягування — лише на самій сторінці «Медіатека». Цей компонент Payload показує й у вікнах вибору
-  // файлу (напр. «Обрати з існуючих» для обкладинки новини) та на сторінці «Сміття» — там потрібен стандартний
-  // список: у вікні вибору плитки вели на сторінку файлу замість того, щоб вибрати його.
+  const { drawerSlug } = useListDrawerContext()
+  return drawerSlug ? <MediaPicker /> : <MediaLibrary />
+}
+
+const PICK_KEY = 'nartu-media-pick-view'
+
+// Вікно вибору файлу: ті самі плитки, але клік по плитці вибирає файл (а не відкриває його сторінку).
+// Плитки будуються з того самого списку, що й таблиця Payload: діють її пошук, сторінки й обмеження поля
+// (напр. для обкладинки — лише зображення), тож вибрати можна рівно те, що й у таблиці.
+const MediaPicker = () => {
+  const { onSelect } = useListDrawerContext()
+  const { data } = useListQuery()
+  const [view, setView] = useState<'grid' | 'list'>('grid')
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(PICK_KEY) === 'list') setView('list')
+    } catch {}
+  }, [])
+  const choose = (v: 'grid' | 'list') => {
+    setView(v)
+    try {
+      localStorage.setItem(PICK_KEY, v)
+    } catch {}
+  }
+  // таблицю ховаємо лише в цьому вікні (позначка на ньому); пошук і сторінки Payload лишаються
+  useEffect(() => {
+    const drawer = ref.current?.closest('.list-drawer')
+    if (!drawer) return
+    if (view === 'grid') drawer.setAttribute('data-mg-grid', '')
+    else drawer.removeAttribute('data-mg-grid')
+    return () => drawer.removeAttribute('data-mg-grid')
+  }, [view])
+
+  const docs = ((data?.docs || []) as Doc[]).filter((d) => d && d.id != null)
+  const pick = (d: Doc) => onSelect?.({ collectionSlug: 'media', doc: d as never, docID: String(d.id) })
+
+  return (
+    <div className="mg mg-picker" ref={ref}>
+      <style>{CSS}</style>
+      <style>{`[data-mg-grid] .collection-list__tables, [data-mg-grid] .table { display: none !important; }`}</style>
+      <div className="mg-bar">
+        <ViewToggle view={view} choose={choose} />
+        {view === 'grid' && <span className="mg-muted">Клацніть на файл, щоб вибрати його.</span>}
+      </div>
+      {view === 'grid' && (
+        <>
+          {!docs.length && <p className="mg-empty">Нічого не знайдено.</p>}
+          <ul className="mg-grid">
+            {docs.map((d) => (
+              <li key={d.id} className="mg-item">
+                <button type="button" className="mg-tile" title={d.filename || ''} onClick={() => pick(d)}>
+                  <Thumb d={d} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}
+
+const ViewToggle = ({ view, choose }: { view: 'grid' | 'list'; choose: (v: 'grid' | 'list') => void }) => (
+  <div className="mg-toggle" role="group" aria-label="Вигляд медіатеки">
+    <button type="button" className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'} onClick={() => choose('grid')}>
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="1" y="1" width="6" height="6" rx="1" />
+        <rect x="9" y="1" width="6" height="6" rx="1" />
+        <rect x="1" y="9" width="6" height="6" rx="1" />
+        <rect x="9" y="9" width="6" height="6" rx="1" />
+      </svg>
+      Плитки
+    </button>
+    <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => choose('list')}>
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="1" y="2" width="14" height="2.4" rx="1" />
+        <rect x="1" y="6.8" width="14" height="2.4" rx="1" />
+        <rect x="1" y="11.6" width="14" height="2.4" rx="1" />
+      </svg>
+      Список
+    </button>
+  </div>
+)
+
+// мініатюра, назва й розмір файлу — однакові в медіатеці й у вікні вибору
+const Thumb = ({ d }: { d: Doc }) => {
+  const k = kind(d.mimeType)
+  // у вікні вибору Payload віддає лише поля з колонок таблиці — адреси файлу там може не бути
+  const url = d.url || (d.filename ? `/api/media/file/${encodeURIComponent(d.filename)}` : null)
+  const thumb = k === 'image' ? d.sizes?.card?.url || url : null
+  return (
+    <>
+      <span className={`mg-thumb mg-${k}`}>
+        {thumb ? (
+          <img src={thumb} alt={d.alt || ''} loading="lazy" />
+        ) : k === 'video' && url ? (
+          // кадр із відео — звичайна картинка, а не <video>: відео тримали всі з'єднання з сервером,
+          // і перехід в інший розділ адмінки «зависав» (lib/videoOptimize.ts → кадр-картинка) + значок «відтворити»
+          <>
+            <img
+              className="mg-frame"
+              src={videoFrameUrl(url) || ''}
+              alt=""
+              loading="lazy"
+              onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
+            />
+            <span className="mg-play" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M8 5.5v13l10.5-6.5z" />
+              </svg>
+            </span>
+          </>
+        ) : (
+          <span className="mg-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              {k === 'video' ? <path d="M8 5.5v13l10.5-6.5z" /> : <path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V8h4.5" />}
+            </svg>
+            <b>{ext(d.filename) || 'ФАЙЛ'}</b>
+          </span>
+        )}
+      </span>
+      <span className="mg-name">{d.filename}</span>
+      <span className="mg-meta">
+        {size(d.filesize)}
+        {d.width && d.height ? ` · ${d.width}×${d.height}` : ''}
+      </span>
+    </>
+  )
+}
+
+const MediaLibrary = () => {
+  // Плитки й перетягування — на самій сторінці «Медіатека»; на сторінці «Сміття» — стандартна таблиця
   const notMediaPage = !/\/collections\/media$/.test((usePathname() || '').replace(/\/+$/, ''))
   const [view, setView] = useState<'grid' | 'list'>('list')
   const [type, setType] = useState('all')
@@ -189,25 +323,7 @@ export const MediaGrid = () => {
       )}
       <MediaDrop onUploaded={onUploaded} />
       <div className="mg-bar">
-        <div className="mg-toggle" role="group" aria-label="Вигляд медіатеки">
-          <button type="button" className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'} onClick={() => choose('grid')}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="1" y="1" width="6" height="6" rx="1" />
-              <rect x="9" y="1" width="6" height="6" rx="1" />
-              <rect x="1" y="9" width="6" height="6" rx="1" />
-              <rect x="9" y="9" width="6" height="6" rx="1" />
-            </svg>
-            Плитки
-          </button>
-          <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => choose('list')}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="1" y="2" width="14" height="2.4" rx="1" />
-              <rect x="1" y="6.8" width="14" height="2.4" rx="1" />
-              <rect x="1" y="11.6" width="14" height="2.4" rx="1" />
-            </svg>
-            Список
-          </button>
-        </div>
+        <ViewToggle view={view} choose={choose} />
         {view === 'grid' && (
           <>
             <div className="mg-types" role="group" aria-label="Тип файлу">
@@ -257,8 +373,6 @@ export const MediaGrid = () => {
           {!loading && !docs.length && !error && <p className="mg-empty">Нічого не знайдено.</p>}
           <ul className="mg-grid">
             {docs.map((d) => {
-              const k = kind(d.mimeType)
-              const thumb = k === 'image' ? d.sizes?.card?.url || d.url : null
               return (
                 <li key={d.id} className={`mg-item${selected.has(d.id) ? ' is-selected' : ''}${selected.size ? ' selecting' : ''}`}>
                   <button
@@ -287,44 +401,7 @@ export const MediaGrid = () => {
                       }
                     }}
                   >
-                    <span className={`mg-thumb mg-${k}`}>
-                      {thumb ? (
-                        <img src={thumb} alt={d.alt || ''} loading="lazy" />
-                      ) : k === 'video' && d.url ? (
-                        // кадр із відео — звичайна картинка, а не <video>: відео тримали всі з'єднання з сервером,
-                        // і перехід в інший розділ адмінки «зависав» (lib/videoOptimize.ts → кадр-картинка) + значок «відтворити»
-                        <>
-                          <img
-                            className="mg-frame"
-                            src={videoFrameUrl(d.url) || ''}
-                            alt=""
-                            loading="lazy"
-                            onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
-                          />
-                          <span className="mg-play" aria-hidden="true">
-                            <svg viewBox="0 0 24 24">
-                              <path d="M8 5.5v13l10.5-6.5z" />
-                            </svg>
-                          </span>
-                        </>
-                      ) : (
-                        <span className="mg-icon">
-                          <svg viewBox="0 0 24 24" aria-hidden="true">
-                            {k === 'video' ? (
-                              <path d="M8 5.5v13l10.5-6.5z" />
-                            ) : (
-                              <path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V8h4.5" />
-                            )}
-                          </svg>
-                          <b>{ext(d.filename) || 'ФАЙЛ'}</b>
-                        </span>
-                      )}
-                    </span>
-                    <span className="mg-name">{d.filename}</span>
-                    <span className="mg-meta">
-                      {size(d.filesize)}
-                      {d.width && d.height ? ` · ${d.width}×${d.height}` : ''}
-                    </span>
+                    <Thumb d={d} />
                   </a>
                 </li>
               )
@@ -428,6 +505,7 @@ const CSS = `
 .mg-count, .mg-empty, .mg-error { font-size: 13px; color: var(--theme-elevation-600); margin: 0 0 10px; }
 .mg-error { color: var(--theme-error-500, #c2410c); }
 .mg-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.mg-picker .mg-tile { width: 100%; font: inherit; text-align: left; cursor: pointer; }
 .mg-tile { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; border: 1px solid var(--theme-elevation-150); border-radius: 10px; padding: 6px 6px 8px; background: var(--theme-elevation-0); transition: border-color .15s, box-shadow .15s; }
 .mg-tile:hover, .mg-tile:focus-visible { border-color: var(--theme-elevation-400); box-shadow: 0 4px 14px rgba(0,0,0,.1); outline: none; }
 .mg-thumb { display: grid; place-items: center; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--theme-elevation-50); }
