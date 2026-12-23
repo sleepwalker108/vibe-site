@@ -52,7 +52,15 @@ export const Media: CollectionConfig = {
     // (Сайт отримує картинки напряму з бази, без цього переліку.)
     // Відповідь «так/ні» без умови: тоді файл віддається без запиту до бази (умова на кшталт «не в кошику»
     // робила окремий запит на КОЖНУ картинку сайту — сторінки з багатьма картинками вантажились повільніше).
-    read: ({ req }) => Boolean(req.user) || /\/api\/media\/file\//.test(req.url || ''),
+    // відвідувачам — лише сам файл
+    read: ({ req }) => {
+      if (req.user) return true
+      try {
+        return new URL(req.url || '', 'http://x').pathname.startsWith('/api/media/file/')
+      } catch {
+        return false
+      }
+    },
     create: isLoggedIn,
     update: isLoggedIn,
     delete: isLoggedIn,

@@ -27,7 +27,12 @@ export const Users: CollectionConfig = {
     // адміністратор бачить усіх; редактор — лише себе (email-и адміністраторів редакторам не показуємо)
     read: ({ req: { user } }) => (user?.role === 'admin' ? true : user ? { id: { equals: user.id } } : false),
     create: isAdmin,
-    update: ({ req: { user }, id }) => user?.role === 'admin' || user?.id === id,
+    // адміністратор — будь-кого; редактор — лише свій запис
+    update: ({ req: { user }, id }) => {
+      if (!user) return false
+      if (user.role === 'admin') return true
+      return id !== undefined && id !== null && String(user.id) === String(id)
+    },
     delete: isAdmin,
   },
   hooks: {
