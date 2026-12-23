@@ -3,6 +3,7 @@ import { isLoggedIn } from '../access'
 import { enqueueVideo } from '../lib/videoOptimize'
 import { enqueuePdf } from '../lib/pdfOptimize'
 import { caseInsensitiveSearch } from '../hooks/caseInsensitiveSearch'
+import { checkUploadName } from '../hooks/checkUploadName'
 import { auditDelete, auditTrash } from '../hooks/auditLog'
 
 export const Media: CollectionConfig = {
@@ -28,7 +29,8 @@ export const Media: CollectionConfig = {
   forceSelect: { mimeType: true },
   hooks: {
     // пошук в адмінці без різниці великих і малих літер
-    beforeOperation: [caseInsensitiveSearch()],
+    // + назва завантаженого файлу має відповідати вмісту (hooks/checkUploadName.ts)
+    beforeOperation: [checkUploadName, caseInsensitiveSearch()],
     // журнал видалень: кошик, відновлення, остаточне видалення (hooks/auditLog.ts)
     afterDelete: [auditDelete],
     afterChange: [

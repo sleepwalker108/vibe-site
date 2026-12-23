@@ -33,6 +33,7 @@ import { mediaUsageEndpoints } from './endpoints/mediaUsage'
 import { mediaImportEndpoints } from './endpoints/mediaImport'
 import { videoFrameEndpoints } from './endpoints/videoFrame'
 import { cleanupEmptyDrafts } from './lib/cleanupEmptyDrafts'
+import { lockDown } from './lib/lockDown'
 import { startSlowWatch } from './lib/slowLog'
 import { logServerError } from './hooks/logServerError'
 import { warmFrames } from './lib/videoOptimize'
@@ -176,5 +177,6 @@ export default buildConfig({
   // API розділів «Резервні копії» і «Стан сервера»
   endpoints: [...backupEndpoints, ...statusEndpoints, ...statsSheetEndpoints, ...mediaUsageEndpoints, ...mediaImportEndpoints, ...videoFrameEndpoints],
   sharp,
-  plugins: [],
+  // запобіжник: без входу не можна нічого змінити, хоч би що було в правилах окремих розділів
+  plugins: [lockDown],
 })

@@ -5,6 +5,7 @@
 import { spawnSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const next = require.resolve('next/dist/bin/next')
@@ -15,6 +16,14 @@ const env = {
 }
 
 const build = (extra = []) => spawnSync(process.execPath, [next, 'build', ...extra], { stdio: 'inherit', env }).status
+
+// Спершу — права доступу: якщо без входу в адмінку можна щось змінити, таку версію не збираємо
+const payloadBin = fileURLToPath(new URL('../node_modules/payload/bin.js', import.meta.url))
+const access = spawnSync(process.execPath, [payloadBin, 'run', 'src/scripts/check-access.ts'], { stdio: 'inherit', env })
+if (access.status !== 0) {
+  console.error('\n✖ Перевірка прав доступу не пройшла — збірку зупинено.\n')
+  process.exit(1)
+}
 
 let code = build()
 if (code !== 0) {
