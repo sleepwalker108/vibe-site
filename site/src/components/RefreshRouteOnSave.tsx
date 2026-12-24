@@ -31,5 +31,10 @@ export const RefreshRouteOnSave = () => {
     if (timer.current) clearTimeout(timer.current)
   }, [])
 
-  return <PayloadRefresh refresh={refresh} serverURL={process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'} />
+  // Бібліотека приймає повідомлення лише з адреси, що точно збігається із serverURL. Адмінка й сайт працюють на одній
+  // адресі, тож беремо адресу самої сторінки. На сервері window немає, але компонент нічого не виводить у HTML,
+  // тому різниці між сервером і браузером (помилки гідратації) не буде.
+  const serverURL = typeof window === 'undefined' ? '' : window.location.origin
+
+  return <PayloadRefresh refresh={refresh} serverURL={serverURL} />
 }
