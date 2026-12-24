@@ -32,6 +32,6 @@ if [ -f "$UPLOADS_ARCHIVE" ]; then
   rm -f "$UPLOADS_ARCHIVE"
 fi
 
-"$APP_DIR/deploy/backup.sh" --db-only
+/usr/local/bin/nartu-backup --db-only
 sudo -u "$APP_USER" -H env LIMIT="${LIMIT:-}" ONLY_NEW="${ONLY_NEW:-}" bash -c \
   "cd '$SITE_DIR' && NODE_OPTIONS=--no-deprecation npx payload run 'src/scripts/$NAME.ts'"

@@ -9,15 +9,24 @@ import type { Endpoint } from 'payload'
 const MAX = 15 * 1024 * 1024
 const TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' }
 
-// Внутрішні й службові адреси (IPv4, IPv6 і IPv4 в IPv6)
-const isPrivate = (ip: string) => {
-  const v4 = ip.replace(/^::ffff:/i, '')
-  if (net.isIPv4(v4)) {
-    const [a, b] = v4.split('.').map(Number)
-    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)
-  }
-  const s = ip.toLowerCase()
-  return s === '::' || s === '::1' || /^f[cd]/.test(s) || /^fe[89ab]/.test(s)
+// Внутрішні й службові адреси. Перевіряємо саму адресу, а не її запис: ту саму 127.0.0.1 можна записати
+// і як ::ffff:7f00:1, тож порівняння тексту пропускало б її.
+const PRIVATE = new net.BlockList()
+for (const [ip, bits] of [
+  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+  ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3],
+] as const)
+  PRIVATE.addSubnet(ip, bits, 'ipv4')
+// з IPv6 дозволено лише звичайні адреси інтернету (2000::/3), крім тих, у які вкладають IPv4 (6to4, Teredo)
+const PUBLIC_V6 = new net.BlockList()
+PUBLIC_V6.addSubnet('2000::', 3, 'ipv6')
+const TUNNELS = new net.BlockList()
+TUNNELS.addSubnet('2002::', 16, 'ipv6')
+TUNNELS.addSubnet('2001::', 32, 'ipv6')
+
+export const isPrivate = (ip: string) => {
+  if (net.isIPv4(ip)) return PRIVATE.check(ip, 'ipv4')
+  return !net.isIPv6(ip) || !PUBLIC_V6.check(ip, 'ipv6') || TUNNELS.check(ip, 'ipv6')
 }
 
 const publicUrl = async (raw: string): Promise<URL> => {

@@ -19,6 +19,21 @@ RestartSec=5
 NoNewPrivileges=true
 ProtectSystem=full
 PrivateTmp=true
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+# сайт не може змінити власний код, налаштування й службові скрипти (їх запускає адміністратор через sudo).
+# База, медіатека, журнали, кадри відео й резервні копії лишаються доступними для запису.
+ReadOnlyPaths=-/opt/nartu/deploy -/opt/nartu/.git -/opt/nartu/site/src -/opt/nartu/site/scripts -/opt/nartu/site/node_modules
+ReadOnlyPaths=-/opt/nartu/site/package.json -/opt/nartu/site/package-lock.json -/opt/nartu/site/next.config.ts -/opt/nartu/site/.env
+# сайт не може звертатися до комп'ютерів внутрішньої мережі — лише до самого сервера (nginx) й інтернету
+IPAddressAllow=localhost
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10
 
 [Install]
 WantedBy=multi-user.target

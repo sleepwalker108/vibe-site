@@ -34,7 +34,7 @@ rollback_code() {
 [ -d "$SITE_DIR/.git" ] || [ -d "$APP_DIR/.git" ] || fail "Не знайдено сайт у $APP_DIR (спершу встановіть: deploy/install.sh)"
 
 say "1/6 Резервна копія бази"
-"$APP_DIR/deploy/backup.sh" --db-only || fail "Не вдалося зробити резервну копію — оновлення скасовано"
+/usr/local/bin/nartu-backup --db-only || fail "Не вдалося зробити резервну копію — оновлення скасовано"
 
 say "2/6 Забираю зміни з GitHub"
 BEFORE=$(sudo -u "$APP_USER" git -C "$APP_DIR" rev-parse HEAD)
@@ -58,10 +58,11 @@ install -m 755 "$APP_DIR/deploy/backup.sh" /usr/local/bin/nartu-backup
 NGX=/etc/nginx/sites-available/nartu
 if [ -f "$NGX" ] && ! grep -q ssl_certificate "$NGX"; then
   DOM=$(awk '/^[[:space:]]*server_name/ {gsub(";", "", $2); print $2; exit}' "$NGX")
-  sed "s/__DOMAIN__/${DOM:-_}/" "$APP_DIR/deploy/nginx.conf" > /tmp/nartu-nginx.conf
-  if ! cmp -s /tmp/nartu-nginx.conf "$NGX"; then
+  NEW_NGX=$(mktemp)
+  sed "s/__DOMAIN__/${DOM:-_}/" "$APP_DIR/deploy/nginx.conf" > "$NEW_NGX"
+  if ! cmp -s "$NEW_NGX" "$NGX"; then
     cp "$NGX" "$NGX.bak"
-    cp /tmp/nartu-nginx.conf "$NGX"
+    cat "$NEW_NGX" > "$NGX"
     if nginx -t >/dev/null 2>&1; then
       systemctl reload nginx && ok "Налаштування nginx оновлено"
     else
@@ -69,6 +70,7 @@ if [ -f "$NGX" ] && ! grep -q ssl_certificate "$NGX"; then
       printf '\033[1;33m! Нові налаштування nginx не пройшли перевірку — лишено попередні\033[0m\n'
     fi
   fi
+  rm -f "$NEW_NGX"
 fi
 
 # ffmpeg — для стиснення відео під веб (якщо немає системної, сайт використає вбудовану з пакета)
@@ -98,12 +100,20 @@ rm -rf "$SITE_DIR/.next-build"
 if ! as_app "NEXT_DIST_DIR=.next-build npm run build > /tmp/nartu-build.log 2>&1"; then
   tail -40 /tmp/nartu-build.log
   rm -rf "$SITE_DIR/.next-build"
-  sudo -u "$APP_USER" git -C "$APP_DIR" reset --hard --quiet "$BEFORE"
+  sudo -u "$APP_USER" git -C "$APP_DIR" diff --quiet "$BEFORE" "$AFTER" -- site/package-lock.json && rollback_code || rollback_code deps
   fail "Збірка не вдалася (повний журнал: /tmp/nartu-build.log). Код повернуто до попередньої версії, сайт працює як і раніше."
 fi
 
 say "6/6 Вмикаю нову версію"
 rm -rf "$SITE_DIR/.next-old"
+# налаштування служби (обмеження прав сайту) — оновлюємо, якщо змінилися; разом із версією повертаємо й їх
+UNIT=/etc/systemd/system/nartu-site.service
+if ! cmp -s "$APP_DIR/deploy/nartu-site.service" "$UNIT"; then
+  cp "$UNIT" "$UNIT.bak"
+  install -m 644 "$APP_DIR/deploy/nartu-site.service" "$UNIT"
+  systemctl daemon-reload
+  UNIT_CHANGED=1
+fi
 [ -d "$SITE_DIR/.next" ] && mv "$SITE_DIR/.next" "$SITE_DIR/.next-old"
 mv "$SITE_DIR/.next-build" "$SITE_DIR/.next"
 systemctl restart "$SERVICE"
@@ -116,7 +126,9 @@ done
 if [ "${code:-000}" != "200" ]; then
   printf '\033[1;33m! Нова версія не відповідає (код %s) — повертаю попередню\033[0m\n' "${code:-000}"
   rm -rf "$SITE_DIR/.next" && mv "$SITE_DIR/.next-old" "$SITE_DIR/.next"
-  sudo -u "$APP_USER" git -C "$APP_DIR" reset --hard --quiet "$BEFORE"
+  if [ "${UNIT_CHANGED:-0}" = "1" ]; then mv "$UNIT.bak" "$UNIT"; systemctl daemon-reload; fi
+  # стара збірка має працювати зі своїми бібліотеками
+  sudo -u "$APP_USER" git -C "$APP_DIR" diff --quiet "$BEFORE" "$AFTER" -- site/package-lock.json && rollback_code || rollback_code deps
   systemctl restart "$SERVICE"
   fail "Оновлення скасовано, сайт працює на попередній версії. Журнал: journalctl -u $SERVICE -n 80"
 fi

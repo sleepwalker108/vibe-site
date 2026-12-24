@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { isAdmin, isAdminField } from '../access'
+import { ADMIN_HTTPS } from '../lib/adminOrigin'
 import { authAfterError, authBeforeOperation } from '../lib/authSecurity'
 import { caseInsensitiveSearch } from '../hooks/caseInsensitiveSearch'
 
@@ -19,8 +20,8 @@ export const Users: CollectionConfig = {
     tokenExpiration: 8 * 60 * 60, // сесія — 8 годин
     cookies: {
       sameSite: 'Lax',
-      // з HTTPS (адреса сайту в .env починається з https://) cookie входу передається лише зашифрованим каналом
-      secure: (process.env.NEXT_PUBLIC_SERVER_URL || '').startsWith('https://'),
+      // cookie входу передається лише зашифрованим каналом (див. lib/adminOrigin.ts)
+      secure: ADMIN_HTTPS,
     },
   },
   access: {

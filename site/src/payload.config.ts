@@ -33,6 +33,7 @@ import { mediaUsageEndpoints } from './endpoints/mediaUsage'
 import { mediaImportEndpoints } from './endpoints/mediaImport'
 import { videoFrameEndpoints } from './endpoints/videoFrame'
 import { cleanupEmptyDrafts } from './lib/cleanupEmptyDrafts'
+import { ADMIN_ORIGIN } from './lib/adminOrigin'
 import { lockDown } from './lib/lockDown'
 import { startSlowWatch } from './lib/slowLog'
 import { logServerError } from './hooks/logServerError'
@@ -43,6 +44,8 @@ const dirname = path.dirname(filename)
 
 export default buildConfig({
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
+  // запити з cookie входу — лише зі сторінок самого сайту (lib/adminOrigin.ts)
+  csrf: ADMIN_ORIGIN ? [ADMIN_ORIGIN] : [],
   admin: {
     user: Users.slug,
     importMap: {
